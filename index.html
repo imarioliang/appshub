@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickLaunch | Omarchy Rice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        tokyo: {
+                            base: '#1a1b26',    // Night Background
+                            surface: '#24283b', // Window Background
+                            dark: '#16161e',    // Darker details
+                            fg: '#c0caf5',      // Foreground
+                            comment: '#565f89', // Muted Text
+                            accent: '#7aa2f7',  // Blue
+                            purple: '#bb9af7',  // Purple
+                            cyan: '#7dcfff',    // Cyan
+                            green: '#9ece6a',   // Green
+                            orange: '#ff9e64',  // Orange
+                            red: '#f7768e',     // Red
+                            border: '#414868',  // Borders
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(0, 0, 0, 0.5)',
+                        'glow': '0 0 15px rgba(122, 162, 247, 0.15)',
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.98) translateY(5px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #1a1b26;
+            color: #c0caf5;
+            font-family: 'Inter', sans-serif;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(122, 162, 247, 0.05), transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(187, 154, 247, 0.05), transparent 20%);
+        }
+
+        /* "Waybar" Style Modules */
+        .bar-module {
+            background: #24283b;
+            border: 1px solid #414868;
+            border-radius: 12px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .bar-module:hover {
+            border-color: #7aa2f7;
+            box-shadow: 0 0 10px rgba(122, 162, 247, 0.1);
+        }
+
+        /* Tiling Window Card */
+        .window-card {
+            background: rgba(36, 40, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 2px solid #292e42; /* Inactive border */
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .window-card:hover {
+            border-color: #7aa2f7; /* Active/Focused border color */
+        }
+
+        .window-header {
+            background: #1f2335;
+            padding: 8px 16px;
+            border-bottom: 2px solid #292e42;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #565f89;
+            font-weight: 700;
+        }
+
+        /* Input Styling */
+        .rice-input {
+            background: #16161e;
+            border: 1px solid #414868;
+            color: #c0caf5;
+            font-family: 'Inter', sans-serif;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .rice-input:focus {
+            outline: none;
+            border-color: #bb9af7;
+            box-shadow: 0 0 0 2px rgba(187, 154, 247, 0.2);
+        }
+
+        /* Workspace Pills */
+        .ws-pill {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #565f89;
+            background: transparent;
+            transition: all 0.2s;
+        }
+
+        .ws-pill:hover {
+            color: #c0caf5;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .ws-pill.active {
+            background: #7aa2f7;
+            color: #1a1b26;
+            width: 32px;
+            border-radius: 12px;
+        }
+
+        /* Search Highlight */
+        .highlight {
+            color: #7aa2f7;
+            text-shadow: 0 0 8px rgba(122, 162, 247, 0.4);
+            font-weight: 700;
+        }
+
+        /* Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #414868; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #565f89; }
+    </style>
+</head>
+<body class="min-h-screen p-4 lg:p-8 selection:bg-tokyo-purple selection:text-tokyo-base">
+
+    <!-- Waybar Style Header -->
+    <header class="flex items-center justify-between mb-8 max-w-[1600px] mx-auto z-50 sticky top-4">
+        <!-- Left: Workspaces -->
+        <div class="bar-module" id="folderBar"></div>
+
+        <!-- Center: Clock -->
+        <div class="hidden md:flex bar-module font-mono text-xs font-bold text-tokyo-fg">
+            <span id="clock" class="text-tokyo-purple">12:00</span>
+            <span class="text-tokyo-comment"> // </span>
+            <span id="headerLabel" class="text-tokyo-cyan">HOME</span>
+        </div>
+
+        <!-- Right: System Tray -->
+        <div class="flex gap-3">
+            <div class="bar-module gap-1">
+                <button onclick="db.exportToJSON()" class="p-1.5 text-tokyo-comment hover:text-tokyo-green transition-colors" title="Export Config">
+                    <i class="fas fa-save text-xs"></i>
+                </button>
+                <label class="p-1.5 text-tokyo-comment hover:text-tokyo-orange transition-colors cursor-pointer" title="Import Config">
+                    <i class="fas fa-upload text-xs"></i>
+                    <input type="file" id="jsonImport" class="hidden" accept=".json" onchange="db.importFromJSON(event)">
+                </label>
+                <button onclick="toggleDarkMode()" class="p-1.5 text-tokyo-comment hover:text-tokyo-red transition-colors" title="Toggle Theme">
+                    <i id="themeIcon" class="fas fa-sun text-xs"></i>
+                </button>
+            </div>
+            
+            <button id="openFolderModal" class="bar-module hover:border-tokyo-purple group" title="New Space">
+                <i class="fas fa-folder-plus text-xs text-tokyo-purple group-hover:text-tokyo-fg"></i>
+            </button>
+            <button id="openSiteModal" class="bar-module bg-tokyo-accent border-tokyo-accent text-tokyo-base hover:bg-white hover:text-tokyo-accent transition-colors" title="New App (A)">
+                <i class="fas fa-plus text-xs"></i>
+                <span class="text-xs font-bold">App</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Sidebar: Combined Notes & Tasks -->
+        <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-6">
+            
+            <!-- Notes -->
+            <div class="window-card flex flex-col shadow-soft animate-pop-in">
+                <div class="window-header">
+                    <span title="Shortcut: Alt + N"><i class="fas fa-sticky-note mr-2 text-tokyo-purple"></i>NOTES <span class="text-[9px] opacity-40 ml-1">ALT+N</span></span>
+                    <div class="flex gap-1.5">
+                        <div class="w-2 h-2 rounded-full bg-tokyo-red/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-tokyo-orange/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-tokyo-green/40"></div>
+                    </div>
+                </div>
+                
+                <div class="p-4 flex-shrink-0">
+                    <textarea id="noteInput" placeholder="Write a note..." class="w-full h-24 p-3 text-xs rice-input resize-none bg-[#16161e] border-tokyo-border/50"></textarea>
+                    <div class="flex justify-between items-center mt-2">
+                        <span id="noteEditIndicator" class="hidden text-[9px] font-mono text-tokyo-orange">EDITING MODE</span>
+                        <div class="flex gap-2 ml-auto">
+                            <button id="cancelNoteEdit" class="hidden text-[10px] font-bold text-tokyo-comment hover:text-tokyo-red transition-colors uppercase tracking-wider">Cancel</button>
+                            <button id="addNoteBtn" class="text-[10px] font-bold text-tokyo-purple hover:text-tokyo-cyan transition-colors uppercase tracking-wider">
+                                Save Note
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="notesList" class="flex-1 overflow-y-auto px-4 pb-4 space-y-2 max-h-[300px] custom-scrollbar"></div>
+            </div>
+
+            <!-- Tasks -->
+            <div class="window-card flex flex-col shadow-soft animate-pop-in">
+                <div class="window-header">
+                    <span title="Shortcut: Alt + T"><i class="fas fa-check-circle mr-2 text-tokyo-cyan"></i>TASKS <span class="text-[9px] opacity-40 ml-1">ALT+T</span></span>
+                    <span id="todoCount" class="text-tokyo-fg">0/0</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="p-4 border-b border-[#292e42]">
+                    <div class="flex justify-between text-[10px] font-bold text-tokyo-comment mb-1 uppercase">
+                        <span>Progress</span>
+                        <span id="progressText" class="text-tokyo-green">0%</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-[#16161e] rounded-sm overflow-hidden">
+                        <div id="todoProgress" class="h-full bg-gradient-to-r from-tokyo-cyan to-tokyo-green w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <div class="p-3">
+                    <form id="todoForm" class="flex items-center gap-2">
+                        <span class="text-tokyo-green text-xs"><i class="fas fa-plus"></i></span>
+                        <input type="text" id="todoInput" placeholder="Add a task..." required class="flex-1 bg-transparent border-b border-tokyo-border text-xs font-sans py-1 focus:border-tokyo-green outline-none text-tokyo-fg">
+                    </form>
+                </div>
+
+                <div id="todoList" class="flex-1 overflow-y-auto px-2 pb-2 max-h-[350px] custom-scrollbar"></div>
+            </div>
+        </aside>
+
+        <!-- Main Content: Search & Grid -->
+        <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-6">
+            <!-- Search -->
+            <div class="relative group animate-pop-in">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-tokyo-comment group-focus-within:text-tokyo-accent transition-colors">
+                    <i class="fas fa-search"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="Search apps... (Press / to focus)" class="w-full pl-10 pr-4 py-3 text-sm rice-input bg-tokyo-surface/80 border-tokyo-border shadow-lg focus:bg-[#16161e]">
+                <div class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-mono text-tokyo-comment opacity-50 group-focus-within:opacity-0 transition-opacity">
+                    ESC to clear
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div id="sitesGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 pb-10 animate-pop-in" style="animation-delay: 0.1s"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 opacity-40">
+                <i class="fas fa-inbox text-3xl mb-3 text-tokyo-comment"></i>
+                <p class="font-sans text-xs text-tokyo-comment">No matching applications found</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="folderModal" class="fixed inset-0 bg-[#1a1b26]/90 backdrop-blur-sm hidden items-center justify-center z-[100] transition-opacity p-4">
+        <div class="window-card w-full max-w-sm p-0 animate-pop-in shadow-2xl border-tokyo-purple">
+            <div class="bg-tokyo-purple text-tokyo-base px-4 py-2 font-bold text-sm uppercase">
+                New Space
+            </div>
+            <form id="folderForm" class="p-6 bg-[#1f2335] space-y-4">
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-tokyo-comment uppercase">Name</label>
+                    <input type="text" id="folderNameInput" required class="w-full px-3 py-2 text-sm rice-input" placeholder="e.g. Work">
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('folderModal')" class="text-xs font-bold text-tokyo-red hover:underline">Cancel</button>
+                    <button type="submit" class="text-xs font-bold text-tokyo-green hover:underline">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="siteModal" class="fixed inset-0 bg-[#1a1b26]/90 backdrop-blur-sm hidden items-center justify-center z-[100] transition-opacity p-4">
+        <div class="window-card w-full max-w-md p-0 animate-pop-in shadow-2xl border-tokyo-cyan">
+            <div class="bg-tokyo-cyan text-tokyo-base px-4 py-2 font-bold text-sm uppercase">
+                Add Shortcut
+            </div>
+            <form id="siteForm" class="p-6 bg-[#1f2335] space-y-4">
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-tokyo-comment uppercase">Name</label>
+                        <input type="text" id="siteName" required class="w-full px-3 py-2 text-sm rice-input" placeholder="Application Name">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-tokyo-comment uppercase">URL</label>
+                        <input type="url" id="siteUrl" required class="w-full px-3 py-2 text-sm rice-input" placeholder="https://...">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-tokyo-comment uppercase">Space</label>
+                        <select id="siteFolderSelect" class="w-full px-3 py-2 text-sm rice-input cursor-pointer"></select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('siteModal')" class="text-xs font-bold text-tokyo-red hover:underline">Cancel</button>
+                    <button type="submit" class="text-xs font-bold text-tokyo-green hover:underline">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notificationArea" class="fixed top-20 right-6 z-[120] space-y-2"></div>
+
+    <script>
+        // --- Core Logic ---
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('ql_theme', isDark ? 'dark' : 'light');
+        }
+
+        // Live Clock
+        setInterval(() => {
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').innerText = time;
+        }, 1000);
+        
+        class FlatDB {
+            constructor(dbName = 'quicklaunch_omarchy_pro_v2') {
+                this.dbName = dbName;
+                this.data = JSON.parse(localStorage.getItem(this.dbName)) || this.getDefaultData();
+            }
+
+            getDefaultData() {
+                const ts = new Date().toISOString();
+                return {
+                    folders: [
+                        { id: 'all', name: 'Home' },
+                        { id: 'dev', name: 'Work' },
+                        { id: 'web', name: 'Web' },
+                        { id: 'sys', name: 'System' }
+                    ],
+                    sites: [
+                        { id: 's1', name: 'GitHub', url: 'https://github.com', folderId: 'dev', pinned: true, _ts: ts },
+                        { id: 's2', name: 'YouTube', url: 'https://youtube.com', folderId: 'web', pinned: false, _ts: ts },
+                        { id: 's3', name: 'Reddit', url: 'https://reddit.com', folderId: 'web', pinned: false, _ts: ts }
+                    ],
+                    todos: [
+                        { id: 't1', text: 'Update system config', completed: false, _ts: ts },
+                        { id: 't2', text: 'Clean dotfiles', completed: true, _ts: ts }
+                    ],
+                    notes: [
+                        { id: 'n1', text: 'QuickLaunch Pro:\n- Alt+N for Notes\n- Alt+T for Tasks\n- / for Search', color: 'purple', _ts: ts }
+                    ]
+                };
+            }
+
+            save() { localStorage.setItem(this.dbName, JSON.stringify(this.data)); }
+            exportToJSON() {
+                const blob = new Blob([JSON.stringify(this.data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `quicklaunch_rice_${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+                notify("Config Exported");
+            }
+            importFromJSON(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        this.data = JSON.parse(e.target.result);
+                        this.save();
+                        location.reload();
+                    } catch { notify("Import Failed", "error"); }
+                };
+                reader.readAsText(file);
+            }
+            getAll(col) { return this.data[col] || []; }
+            insert(col, item) {
+                const id = Date.now().toString();
+                const record = { ...item, id, _ts: new Date().toISOString() };
+                this.data[col].unshift(record);
+                this.save();
+                return record;
+            }
+            remove(col, id) { this.data[col] = this.data[col].filter(i => i.id !== id); this.save(); }
+            update(col, id, upd) {
+                this.data[col] = this.data[col].map(i => i.id === id ? { ...i, ...upd } : i);
+                this.save();
+            }
+        }
+
+        const db = new FlatDB();
+        let activeFolder = 'all';
+        let selectedNoteColor = 'purple';
+        let editingNoteId = null;
+        let editingTodoId = null;
+
+        // --- Keyboard Shortcuts ---
+        window.addEventListener('keydown', (e) => {
+            const isInput = document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA';
+            
+            // Search shortcut
+            if (e.key === '/' && !isInput) {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+            
+            // Note shortcut
+            if (e.altKey && e.key.toLowerCase() === 'n') {
+                e.preventDefault();
+                document.getElementById('noteInput').focus();
+            }
+            
+            // Task shortcut
+            if (e.altKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                document.getElementById('todoInput').focus();
+            }
+
+            // Global escape
+            if (e.key === 'Escape') {
+                if (isInput) document.activeElement.blur();
+                document.getElementById('searchInput').value = '';
+                closeModal('folderModal');
+                closeModal('siteModal');
+                renderSites();
+            }
+        });
+
+        function getFavicon(url) {
+            try { return `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`; }
+            catch { return 'https://via.placeholder.com/64'; }
+        }
+
+        function highlightText(text, query) {
+            if (!query) return text;
+            const re = new RegExp(`(${query})`, 'gi');
+            return text.replace(re, '<span class="highlight">$1</span>');
+        }
+
+        // --- Renderers ---
+        function renderFolders() {
+            const container = document.getElementById('folderBar');
+            const folders = db.getAll('folders');
+            container.innerHTML = folders.map(f => `
+                <button onclick="setActiveFolder('${f.id}')" class="ws-pill ${activeFolder === f.id ? 'active' : ''}">
+                    ${f.name.substring(0,2)}
+                </button>
+            `).join('');
+            
+            const select = document.getElementById('siteFolderSelect');
+            select.innerHTML = folders.filter(f => f.id !== 'all').map(f => `<option value="${f.id}" class="bg-[#1f2335]">${f.name}</option>`).join('');
+            
+            const currentName = folders.find(f => f.id === activeFolder)?.name || 'HOME';
+            document.getElementById('headerLabel').innerText = currentName.toUpperCase();
+        }
+
+        function renderSites() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const container = document.getElementById('sitesGrid');
+            const sites = db.getAll('sites');
+            
+            const filtered = sites.filter(s => {
+                const matchesFolder = activeFolder === 'all' || s.folderId === activeFolder;
+                const matchesSearch = s.name.toLowerCase().includes(search) || s.url.includes(search);
+                return matchesFolder && matchesSearch;
+            }).sort((a, b) => b.pinned - a.pinned);
+
+            document.getElementById('emptyState').classList.toggle('hidden', filtered.length > 0);
+            container.innerHTML = filtered.map(s => `
+                <div class="window-card group relative animate-pop-in ${s.pinned ? 'border-tokyo-purple shadow-glow' : ''}">
+                    <div class="p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded bg-[#16161e] flex-shrink-0 flex items-center justify-center p-1.5 border border-[#292e42]">
+                            <img src="${getFavicon(s.url)}" class="w-full h-full object-contain filter grayscale group-hover:grayscale-0 transition-all" onerror="this.src='https://via.placeholder.com/64'">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-xs text-tokyo-fg group-hover:text-tokyo-accent transition-colors truncate">
+                                    ${highlightText(s.name, search)}
+                                </h3>
+                                ${s.pinned ? '<i class="fas fa-thumbtack text-[9px] text-tokyo-purple"></i>' : ''}
+                            </div>
+                            <div class="flex items-center justify-between mt-0.5">
+                                <span class="text-[8px] font-sans font-bold text-tokyo-comment truncate uppercase tracking-tight">
+                                    ${new URL(s.url).hostname}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="togglePin('${s.id}')" class="text-tokyo-comment hover:text-tokyo-purple p-0.5" title="Pin">
+                                <i class="fas fa-thumbtack ${s.pinned ? 'rotate-0' : 'rotate-45'} text-[10px]"></i>
+                            </button>
+                            <button onclick="deleteSite('${s.id}')" class="text-tokyo-comment hover:text-tokyo-red p-0.5" title="Remove">
+                                <i class="fas fa-trash-alt text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <a href="${s.url}" target="_blank" class="absolute inset-0 z-0 bg-transparent"></a>
+                </div>
+            `).join('');
+        }
+
+        function renderTodos() {
+            const container = document.getElementById('todoList');
+            const todos = db.getAll('todos');
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            
+            document.getElementById('todoCount').innerText = `${completed}/${total}`;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            document.getElementById('todoProgress').style.width = `${percent}%`;
+            document.getElementById('progressText').innerText = `${percent}%`;
+
+            if (total === 0) {
+                container.innerHTML = `<div class="text-center py-8 opacity-40 font-mono text-[10px] text-tokyo-comment">NO ACTIVE TASKS</div>`;
+                return;
+            }
+
+            container.innerHTML = todos.map(t => `
+                <div class="group flex items-center gap-3 p-2 hover:bg-[#16161e] rounded transition-colors ${t.completed ? 'opacity-50' : ''} ${editingTodoId === t.id ? 'ring-1 ring-tokyo-cyan' : ''}">
+                    <button onclick="toggleTodo('${t.id}', ${!t.completed})" class="text-xs font-mono font-bold ${t.completed ? 'text-tokyo-green' : 'text-tokyo-comment hover:text-tokyo-accent'}">
+                        [${t.completed ? 'x' : ' '}]
+                    </button>
+                    <span class="flex-1 font-sans text-xs truncate ${t.completed ? 'line-through text-tokyo-comment' : 'text-tokyo-fg'} cursor-text" onclick="editTodo('${t.id}')">
+                        ${t.text}
+                    </span>
+                    <div class="flex gap-2 opacity-0 group-hover:opacity-100">
+                        <button onclick="editTodo('${t.id}')" class="text-tokyo-comment hover:text-tokyo-cyan text-[10px]">edit</button>
+                        <button onclick="deleteTodo('${t.id}')" class="text-tokyo-comment hover:text-tokyo-red text-[10px]">rm</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesList');
+            const notes = db.getAll('notes');
+            
+            container.innerHTML = notes.length === 0 ? 
+                `<div class="text-center text-tokyo-comment text-[10px] font-mono py-8">BUFFER EMPTY</div>` : 
+            notes.map(n => `
+                <div class="bg-[#1f2335] p-2.5 rounded border-l-2 ${editingNoteId === n.id ? 'border-tokyo-orange' : 'border-transparent hover:border-tokyo-purple'} mb-2 group relative transition-all">
+                    <pre class="text-[10px] font-mono text-tokyo-fg whitespace-pre-wrap font-sans leading-relaxed">${n.text}</pre>
+                    <div class="absolute top-1 right-1 flex gap-2 opacity-0 group-hover:opacity-100 bg-[#1f2335] px-1 rounded shadow-lg">
+                        <button onclick="editNote('${n.id}')" class="text-[8px] font-bold text-tokyo-cyan hover:underline">edit</button>
+                        <button onclick="deleteNote('${n.id}')" class="text-[8px] font-bold text-tokyo-red hover:underline">rm</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- CRUD Logic ---
+        function notify(msg, type = "success") {
+            const div = document.createElement('div');
+            div.className = `bar-module min-w-[220px] shadow-lg animate-pop-in z-[120] text-sm text-tokyo-fg border-l-4 ${type === 'success' ? 'border-l-tokyo-green' : 'border-l-tokyo-red'}`;
+            div.innerHTML = `
+                <i class="fas ${type === 'success' ? 'fa-check' : 'fa-exclamation-triangle'} ${type === 'success' ? 'text-tokyo-green' : 'text-tokyo-red'}"></i>
+                <span class="font-bold text-xs uppercase tracking-tight">${msg}</span>
+            `;
+            document.getElementById('notificationArea').appendChild(div);
+            setTimeout(() => { if (div) div.remove(); }, 3000);
+        }
+
+        function setActiveFolder(id) { activeFolder = id; renderFolders(); renderSites(); }
+        function deleteFolder(id) { db.remove('folders', id); if(activeFolder === id) activeFolder = 'all'; refreshAll(); }
+        
+        function togglePin(id) { 
+            const s = db.getAll('sites').find(x => x.id === id); 
+            db.update('sites', id, { pinned: !s.pinned }); 
+            renderSites(); 
+        }
+        
+        function deleteSite(id) { db.remove('sites', id); refreshAll(); notify("App Removed"); }
+        function toggleTodo(id, st) { db.update('todos', id, { completed: st }); refreshAll(); }
+        function deleteTodo(id) { db.remove('todos', id); refreshAll(); }
+        function deleteNote(id) { db.remove('notes', id); if(editingNoteId === id) cancelNoteEditing(); refreshAll(); }
+
+        // --- Editing Features ---
+        function editNote(id) {
+            const note = db.getAll('notes').find(n => n.id === id);
+            if (!note) return;
+            editingNoteId = id;
+            document.getElementById('noteInput').value = note.text;
+            document.getElementById('noteEditIndicator').classList.remove('hidden');
+            document.getElementById('cancelNoteEdit').classList.remove('hidden');
+            document.getElementById('addNoteBtn').innerText = 'Update';
+            document.getElementById('noteInput').focus();
+            renderNotes();
+        }
+
+        function cancelNoteEditing() {
+            editingNoteId = null;
+            document.getElementById('noteInput').value = '';
+            document.getElementById('noteEditIndicator').classList.add('hidden');
+            document.getElementById('cancelNoteEdit').classList.add('hidden');
+            document.getElementById('addNoteBtn').innerText = 'Save Note';
+            renderNotes();
+        }
+
+        function editTodo(id) {
+            const todo = db.getAll('todos').find(t => t.id === id);
+            if (!todo) return;
+            const newText = prompt("Update Task:", todo.text);
+            if (newText !== null && newText.trim() !== "") {
+                db.update('todos', id, { text: newText.trim() });
+                refreshAll();
+            }
+        }
+
+        function refreshAll() { renderFolders(); renderSites(); renderTodos(); renderNotes(); }
+
+        const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        document.getElementById('openFolderModal').onclick = () => document.getElementById('folderModal').classList.remove('hidden');
+        document.getElementById('openSiteModal').onclick = () => document.getElementById('siteModal').classList.remove('hidden');
+
+        document.getElementById('folderForm').onsubmit = (e) => {
+            e.preventDefault();
+            db.insert('folders', { name: document.getElementById('folderNameInput').value.trim() });
+            closeModal('folderModal');
+            document.getElementById('folderForm').reset();
+            refreshAll();
+            notify("Space created");
+        };
+
+        document.getElementById('siteForm').onsubmit = (e) => {
+            e.preventDefault();
+            db.insert('sites', {
+                name: document.getElementById('siteName').value,
+                url: document.getElementById('siteUrl').value,
+                folderId: document.getElementById('siteFolderSelect').value,
+                pinned: false
+            });
+            closeModal('siteModal');
+            document.getElementById('siteForm').reset();
+            refreshAll();
+            notify("App Registered");
+        };
+
+        document.getElementById('todoForm').onsubmit = (e) => {
+            e.preventDefault();
+            db.insert('todos', { text: document.getElementById('todoInput').value.trim(), completed: false });
+            document.getElementById('todoInput').value = '';
+            refreshAll();
+        };
+
+        document.getElementById('addNoteBtn').onclick = () => {
+            const t = document.getElementById('noteInput').value.trim();
+            if (t) {
+                if (editingNoteId) {
+                    db.update('notes', editingNoteId, { text: t });
+                    cancelNoteEditing();
+                    notify("Note Updated");
+                } else {
+                    db.insert('notes', { text: t, color: selectedNoteColor });
+                    document.getElementById('noteInput').value = '';
+                    notify("Note Recorded");
+                }
+                refreshAll();
+            }
+        };
+
+        document.getElementById('cancelNoteEdit').onclick = cancelNoteEditing;
+        document.getElementById('searchInput').oninput = renderSites;
+
+        window.onload = () => {
+            const savedTheme = localStorage.getItem('ql_theme') || 'dark';
+            document.documentElement.classList.add('dark'); 
+            refreshAll();
+        };
+    </script>
+</body>
+</html>
